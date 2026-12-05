@@ -21,6 +21,9 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 type Any = any;
 
 const SHIP_SERVICE = "REG"; // JNE Reguler saja
+// Ongkir SELALU tarif flat 1 kg, berapa pun isi keranjang (keputusan admin):
+// kalau paketnya ternyata lebih berat, selisihnya ditagih manual lewat WA.
+const FLAT_SHIP_GRAMS = 1000;
 // Dalam 1 kota (mis. Jakarta -> Jakarta) JNE nggak punya "REG", adanya "CTC" (City Courier)
 // = reguler versi dalam kota. Jadi REG, kalau nggak ada pakai CTC.
 // deno-lint-ignore no-explicit-any
@@ -132,7 +135,7 @@ Deno.serve(async (req) => {
       const { grams, subtotal } = await resolveCart(admin, data.items);
       const origin = await getConfigValue(admin, "SHOP_ORIGIN_ID");
       if (!origin) return errorResponse("Alamat asal toko belum diatur.");
-      const options = await jneOptions(admin, origin, destId, grams);
+      const options = await jneOptions(admin, origin, destId, FLAT_SHIP_GRAMS);
       // toko cuma pakai JNE REG (keputusan admin) -- nggak ada pilihan layanan
       const reg = pickReg(options);
       // ongkir nggak ketemu -> tetap boleh checkout, ongkir ditagih menyusul pas mau dikirim
@@ -155,7 +158,7 @@ Deno.serve(async (req) => {
 
       const { lines, subtotal, grams } = await resolveCart(admin, data.items);
       const origin = await getConfigValue(admin, "SHOP_ORIGIN_ID");
-      const options = origin ? await jneOptions(admin, origin, destId, grams) : [];
+      const options = origin ? await jneOptions(admin, origin, destId, FLAT_SHIP_GRAMS) : [];
       // null = ongkir belum bisa dihitung -> menyusul (admin isi pas mau kirim)
       const pick = pickReg(options) as { service: string; cost: number; etd: string } | null;
       void service;

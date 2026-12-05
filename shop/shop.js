@@ -151,9 +151,8 @@
     async function loadShip() {
         const my = ++shipSeq;
         const info = $('shShipInfo');
-        const grams = cartLines().reduce((s, l) => s + (l.p.weight || 150) * l.qty, 0);
         info.hidden = false;
-        info.textContent = `Dikirim pakai JNE REG dari Jakarta Selatan ke ${S.dest ? S.dest.label : '-'} · berat ±${(grams / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} kg`;
+        info.textContent = `Dikirim pakai JNE REG dari Jakarta Selatan ke ${S.dest ? S.dest.label : '-'} · ongkir flat 1 kg, berapa pun jumlah barangnya`;
         $('shPayBox').hidden = true;
         if (!S.ongkirReady) {
             $('shShipList').innerHTML = `<p class="rs-err">Cek ongkir otomatis lagi belum aktif. Kamu tetap bisa pesan lewat WhatsApp admin, ongkirnya kami hitungin.</p>
