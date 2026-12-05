@@ -159,7 +159,7 @@
                 <a class="submit-btn" style="text-decoration:none;margin-top:10px" target="_blank" rel="noopener" href="${waOrderLink()}">Pesan lewat WhatsApp</a>`;
             return;
         }
-        if (S.ship && S.ship._dest === S.dest.id && S.ship._grams === grams) { $('shShipList').innerHTML = ''; $('shPayBox').hidden = false; renderPay(); return; }
+        if (S.ship && S.ship._dest === S.dest.id) { $('shShipList').innerHTML = ''; $('shPayBox').hidden = false; renderPay(); return; }
         S.ship = null;
         $('shShipList').innerHTML = '<p class="sh-muted">Ngitung ongkir JNE REG…</p>';
         try {
@@ -167,14 +167,14 @@
             if (my !== shipSeq) return;
             const reg = r.ship || (r.options || []).find(o => ['REG', 'CTC'].includes(String(o.service).toUpperCase()));
             // ongkir nggak ketemu -> "menyusul": bayar barang dulu, ongkir ditagih pas mau dikirim
-            S.ship = reg ? Object.assign({}, reg, { _dest: S.dest.id, _grams: grams }) : { pending: true, cost: 0, service: 'REG', _dest: S.dest.id, _grams: grams };
+            S.ship = reg ? Object.assign({}, reg, { _dest: S.dest.id }) : { pending: true, cost: 0, service: 'REG', _dest: S.dest.id };
             $('shShipList').innerHTML = '';
             $('shPayBox').hidden = false;
             renderPay();
         } catch (e) {
             if (my !== shipSeq) return;
             // server/API lagi gangguan -> tetap bisa lanjut, ongkir menyusul
-            S.ship = { pending: true, cost: 0, service: 'REG', _dest: S.dest.id, _grams: grams };
+            S.ship = { pending: true, cost: 0, service: 'REG', _dest: S.dest.id };
             $('shShipList').innerHTML = '';
             $('shPayBox').hidden = false;
             renderPay();
