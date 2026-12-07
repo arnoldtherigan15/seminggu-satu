@@ -15,10 +15,38 @@ import { loyaltyMembers } from "./queries.ts";
 export async function isMemberWa(admin: SupabaseClient, wa: string): Promise<boolean> {
   const key = waKey(wa);
   if (!key) return false;
-  // Tim Seminggu Satu boleh aktivasi akun tanpa pernah ikut event
+  // Tim Seminggu Satu & warga lama (whitelist manual) boleh aktivasi akun
+  // tanpa pernah ikut event berbayar
   if ((await teamWaSet(admin)).has(key)) return true;
+  if ((await legacyMemberMap(admin))[key] !== undefined) return true;
   const members = await loyaltyMembers(admin);
   return members.some((m) => m.key === key);
+}
+
+// Warga lama (member sebelum event berbayar) yang di-whitelist manual oleh
+// Arnold: app_config LEGACY_MEMBERS_JSON = {"62812...": "Nama"}. Boleh
+// aktivasi Balai Warga walau nggak ada di `registrations`.
+export async function legacyMemberMap(admin: SupabaseClient): Promise<Record<string, string>> {
+  const { data } = await admin.from("app_config").select("value").eq("key", "LEGACY_MEMBERS_JSON").maybeSingle();
+  let raw: Record<string, string> = {};
+  try { raw = JSON.parse(data?.value || "{}"); } catch (_e) { /* abaikan */ }
+  const out: Record<string, string> = {};
+  for (const [wa, name] of Object.entries(raw || {})) {
+    const k = waKey(wa);
+    if (k) out[k] = String(name || "");
+  }
+  return out;
+}
+
+// Nama buat whitelist (tim / warga lama) -- null kalau bukan whitelist.
+export async function whitelistName(admin: SupabaseClient, wa: string): Promise<string | null> {
+  const key = waKey(wa);
+  if (!key) return null;
+  const legacy = await legacyMemberMap(admin);
+  if (legacy[key] !== undefined) return legacy[key];
+  const { data } = await admin.from("team_members").select("wa, name");
+  const t = (data || []).find((r: { wa: string }) => waKey(r.wa) === key);
+  return t ? String(t.name || "") : null;
 }
 
 // Nomor WA tim (tabel team_members) -- dipakai buat izin aktivasi & buat

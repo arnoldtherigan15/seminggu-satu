@@ -3,7 +3,7 @@
 import { supabaseAdmin } from "../_shared/supabase-admin.ts";
 import { jsonResponse, errorResponse, handleOptions } from "../_shared/cors.ts";
 import { waKey, hashPassword, randToken } from "../_shared/auth.ts";
-import { isMemberWa, profileResponse } from "../_shared/members.ts";
+import { isMemberWa, profileResponse, legacyMemberMap } from "../_shared/members.ts";
 import { sendTelegramText } from "../_shared/telegram.ts";
 
 Deno.serve(async (req) => {
@@ -38,7 +38,9 @@ Deno.serve(async (req) => {
     const { data: reg } = await admin.from("registrations").select("full_name").eq("wa", waK).order("created_at", { ascending: false }).limit(1).maybeSingle();
     // akun Tim (belum pernah daftar event) -> pakai nama yang diisi admin di daftar Tim
     const { data: team } = await admin.from("team_members").select("name").eq("wa", waK).maybeSingle();
-    const nickname = existing?.nickname || (reg?.full_name || "").trim() || (team?.name || "").trim() || "Sahabat";
+    // warga lama (whitelist LEGACY_MEMBERS_JSON) -> pakai nama yang diisi Arnold
+    const legacyName = ((await legacyMemberMap(admin))[waK] || "").trim();
+    const nickname = existing?.nickname || (reg?.full_name || "").trim() || (team?.name || "").trim() || legacyName || "Sahabat";
 
     let row;
     if (existing) {
