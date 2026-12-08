@@ -4,6 +4,7 @@ import { supabaseAdmin } from "../_shared/supabase-admin.ts";
 import { jsonResponse, errorResponse, handleOptions } from "../_shared/cors.ts";
 import { waKey } from "../_shared/auth.ts";
 import { loyaltyMembers } from "../_shared/queries.ts";
+import { whitelistName } from "../_shared/members.ts";
 
 Deno.serve(async (req) => {
   const opt = handleOptions(req);
@@ -16,9 +17,15 @@ Deno.serve(async (req) => {
     let isMember = false;
     let nickname = "";
     if (waK) {
-      const members = await loyaltyMembers(supabaseAdmin());
+      const admin = supabaseAdmin();
+      const members = await loyaltyMembers(admin);
       const m = members.find((x) => x.key === waK);
       if (m) { isMember = true; nickname = m.nickname || m.fullName || ""; }
+      else {
+        // tim / warga lama yang di-whitelist (LEGACY_MEMBERS_JSON)
+        const wl = await whitelistName(admin, waK);
+        if (wl !== null) { isMember = true; nickname = wl; }
+      }
     }
 
     return jsonResponse({ isMember, nickname });
